@@ -1,5 +1,6 @@
 package com.aryama0073.e_brix.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -302,7 +303,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(dataList) { item ->
                         val brixVal = item.brix.toDoubleOrNull() ?: 0.0
@@ -317,76 +318,135 @@ fun HomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onItemClick(item.id) },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(16.dp),
                             elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
                             colors = CardDefaults.elevatedCardColors(containerColor = Color.White)
                         ) {
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(16.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = item.petak,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Surface(
-                                            color = badgeBg,
-                                            shape = RoundedCornerShape(6.dp)
+                                // Header: Petak & Status Badge
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = item.petak,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    Surface(
+                                        color = badgeBg,
+                                        shape = RoundedCornerShape(50),
+                                        border = BorderStroke(1.dp, badgeTextColor.copy(alpha = 0.3f))
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                         ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(6.dp)
+                                                    .clip(CircleShape)
+                                                    .background(badgeTextColor)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
                                             Text(
                                                 text = badgeText,
-                                                fontSize = 10.sp,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = badgeTextColor,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                color = badgeTextColor
                                             )
                                         }
                                     }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = item.jenisTebu,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = greenColor,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = "Kadar Brix: ${item.brix}%  •  Est. Rendemen: ${String.format(java.util.Locale.US, "%.1f", brixVal * 0.70)}%",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color.DarkGray
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "Waktu: ${item.timestamp.ifBlank { "-" }}",
-                                        color = Color.Gray,
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
                                 }
 
-                                Row {
-                                    IconButton(onClick = { onEditClick(item.id) }) {
-                                        Icon(
-                                            imageVector = Icons.Default.Edit,
-                                            contentDescription = "Edit Data",
-                                            tint = greenColor
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                Text(
+                                    text = item.jenisTebu,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = greenColor,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                // Container Brix & Sub-Action Buttons
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color(0xFFF1F5F9))
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = "Kadar Brix: ${item.brix}%",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF1E293B)
+                                        )
+                                        Text(
+                                            text = "Est. Rendemen: ${String.format(java.util.Locale.US, "%.1f", brixVal * 0.70)}%",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF64748B)
                                         )
                                     }
-                                    IconButton(onClick = { itemToDelete = item }) {
-                                        Icon(
-                                            imageVector = Icons.Default.Delete,
-                                            contentDescription = "Hapus Data",
-                                            tint = Color.Red
-                                        )
+
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Surface(
+                                            onClick = { onEditClick(item.id) },
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = greenColor.copy(alpha = 0.1f),
+                                            modifier = Modifier.size(36.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Edit,
+                                                    contentDescription = "Edit Data",
+                                                    tint = greenColor,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+
+                                        Spacer(modifier = Modifier.width(8.dp))
+
+                                        Surface(
+                                            onClick = { itemToDelete = item },
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = Color(0xFFFEE2E2),
+                                            modifier = Modifier.size(36.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Delete,
+                                                    contentDescription = "Hapus Data",
+                                                    tint = Color(0xFFDC2626),
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
                                     }
                                 }
+
+                                Spacer(modifier = Modifier.height(6.dp))
+
+                                Text(
+                                    text = "Waktu Scan: ${item.timestamp.ifBlank { "-" }}",
+                                    color = Color.Gray,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.align(Alignment.End)
+                                )
                             }
                         }
                     }

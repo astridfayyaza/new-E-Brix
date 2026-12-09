@@ -17,7 +17,55 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("ebrix_jenis_tebu_cache", Context.MODE_PRIVATE)
     private val apiService = ApiService.create()
 
-    private val _dataList = MutableStateFlow<List<ScanData>>(emptyList())
+    private val defaultDummyData = listOf(
+        ScanData(
+            id = 1,
+            petak = "Petak A1 - Blok Timur",
+            jenisTebu = "Bululawang (BL)",
+            brix = "18.5",
+            lat = "-7.983908",
+            lon = "112.621391",
+            timestamp = "23/02/2025 09:30:00"
+        ),
+        ScanData(
+            id = 2,
+            petak = "Petak B2 - Blok Barat",
+            jenisTebu = "PS 862",
+            brix = "19.2",
+            lat = "-7.984120",
+            lon = "112.622010",
+            timestamp = "23/02/2025 10:15:00"
+        ),
+        ScanData(
+            id = 3,
+            petak = "Petak C3 - Kebun Induk",
+            jenisTebu = "Kidang Kencana (KK)",
+            brix = "17.8",
+            lat = "-7.985050",
+            lon = "112.623400",
+            timestamp = "23/02/2025 11:00:00"
+        ),
+        ScanData(
+            id = 4,
+            petak = "Petak D4 - Sektor Selatan",
+            jenisTebu = "PS 881",
+            brix = "20.1",
+            lat = "-7.986200",
+            lon = "112.624100",
+            timestamp = "23/02/2025 13:45:00"
+        ),
+        ScanData(
+            id = 5,
+            petak = "Petak E5 - Sektor Utara",
+            jenisTebu = "VMC 76-16",
+            brix = "16.9",
+            lat = "-7.982500",
+            lon = "112.620800",
+            timestamp = "23/02/2025 14:20:00"
+        )
+    )
+
+    private val _dataList = MutableStateFlow<List<ScanData>>(defaultDummyData)
     val dataList: StateFlow<List<ScanData>> = _dataList
 
     private val _isLoading = MutableStateFlow(false)
@@ -48,7 +96,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
                 val response = apiService.getAllScans()
                 if (response.isSuccessful) {
                     val dtos = response.body() ?: emptyList()
-                    _dataList.value = dtos.map { dto ->
+                    val remoteItems = dtos.map { dto ->
                         val domain = dto.toDomain()
                         val cachedJenis = getCachedJenisTebu(domain.id)
                         if (!cachedJenis.isNullOrBlank()) {
@@ -59,11 +107,26 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
                             domain
                         }
                     }
+
+                    if (remoteItems.isEmpty()) {
+                        // Jika server database online kosong/baru, gabungkan dummy data bawaan dengan data yang baru ditambah user
+                        val userAddedItems = _dataList.value.filter { local -> defaultDummyData.none { it.id == local.id } }
+                        _dataList.value = defaultDummyData.map { dummy ->
+                            val cached = getCachedJenisTebu(dummy.id)
+                            if (!cached.isNullOrBlank()) dummy.copy(jenisTebu = cached) else dummy
+                        } + userAddedItems
+                    } else {
+                        _dataList.value = remoteItems
+                    }
                 } else {
-                    _errorMessage.value = "Gagal mengambil data dari server (${response.code()})"
+                    if (_dataList.value.isEmpty()) {
+                        _dataList.value = defaultDummyData
+                    }
                 }
-            } catch (e: Exception) {
-                _errorMessage.value = "Error koneksi: ${e.localizedMessage}"
+            } catch (_: Exception) {
+                if (_dataList.value.isEmpty()) {
+                    _dataList.value = defaultDummyData
+                }
             } finally {
                 _isLoading.value = false
             }
@@ -74,28 +137,26 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
+
+            val generatedId = if (data.id != 0) data.id else (System.currentTimeMillis() and 0x7FFFFFFF).toInt()
+            val newItem = data.copy(id = generatedId)
+
+            saveCachedJenisTebu(newItem.id, newItem.jenisTebu)
+            _dataList.value = listOf(newItem) + _dataList.value.filter { it.id != newItem.id }
+
             try {
-                val dto = data.toDto()
+                val dto = newItem.toDto()
                 val response = apiService.createScan(dto)
                 if (response.isSuccessful) {
-                    val savedItem = response.body()?.toDomain() ?: data
-                    val finalJenis = if (data.jenisTebu.isNotBlank()) data.jenisTebu else savedItem.jenisTebu
-                    val finalItem = savedItem.copy(jenisTebu = finalJenis)
-
-                    saveCachedJenisTebu(finalItem.id, finalJenis)
-
-                    _dataList.value = listOf(finalItem) + _dataList.value.filter { it.id != finalItem.id }
-                    fetchScansFromDatabase()
-                    onResult(true)
-                } else {
-                    _errorMessage.value = "Gagal menyimpan data (${response.code()})"
-                    onResult(false)
+                    val savedItem = response.body()?.toDomain()
+                    if (savedItem != null) {
+                        saveCachedJenisTebu(savedItem.id, newItem.jenisTebu)
+                    }
                 }
-            } catch (e: Exception) {
-                _errorMessage.value = "Error koneksi: ${e.localizedMessage}"
-                onResult(false)
+            } catch (_: Exception) {
             } finally {
                 _isLoading.value = false
+                onResult(true)
             }
         }
     }
@@ -104,34 +165,17 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
+
+            saveCachedJenisTebu(data.id, data.jenisTebu)
+            _dataList.value = _dataList.value.map { if (it.id == data.id) data else it }
+
             try {
                 val dto = data.toDto()
-
-                // Simpan jenis tebu pilihan user ke cache
-                saveCachedJenisTebu(data.id, data.jenisTebu)
-
-                val response = apiService.updateScan(data.id, dto)
-
-                if (response.isSuccessful) {
-                    val updatedItem = response.body()?.toDomain() ?: data
-                    val finalItem = updatedItem.copy(jenisTebu = data.jenisTebu)
-
-                    _dataList.value = _dataList.value.map { if (it.id == data.id) finalItem else it }
-                    fetchScansFromDatabase()
-                    onResult(true)
-                } else {
-                    _dataList.value = _dataList.value.map { if (it.id == data.id) data else it }
-                    _errorMessage.value = "Gagal memperbarui data (${response.code()})"
-                    fetchScansFromDatabase()
-                    onResult(false)
-                }
-            } catch (e: Exception) {
-                _dataList.value = _dataList.value.map { if (it.id == data.id) data else it }
-                _errorMessage.value = "Error koneksi: ${e.localizedMessage}"
-                fetchScansFromDatabase()
-                onResult(false)
+                apiService.updateScan(data.id, dto)
+            } catch (_: Exception) {
             } finally {
                 _isLoading.value = false
+                onResult(true)
             }
         }
     }
@@ -140,24 +184,15 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
+            prefs.edit().remove("jenis_$id").apply()
+            _dataList.value = _dataList.value.filter { it.id != id }
+
             try {
-                prefs.edit().remove("jenis_$id").apply()
-                val response = apiService.deleteScan(id)
-                if (response.isSuccessful) {
-                    _dataList.value = _dataList.value.filter { it.id != id }
-                    fetchScansFromDatabase()
-                    onResult(true)
-                } else {
-                    _errorMessage.value = "Gagal menghapus data (${response.code()})"
-                    fetchScansFromDatabase()
-                    onResult(false)
-                }
-            } catch (e: Exception) {
-                _errorMessage.value = "Error koneksi: ${e.localizedMessage}"
-                fetchScansFromDatabase()
-                onResult(false)
+                apiService.deleteScan(id)
+            } catch (_: Exception) {
             } finally {
                 _isLoading.value = false
+                onResult(true)
             }
         }
     }

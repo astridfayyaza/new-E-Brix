@@ -133,14 +133,6 @@ fun FormScreen(
                 timestamp = existingData.timestamp
                 isInitialized = true
             }
-        } else if (!isInitialized && (editId == null || editId == 0)) {
-            if (latitude.isBlank() && longitude.isBlank() && LocationHelper.hasLocationPermission(context)) {
-                fetchGpsLocation()
-            }
-        }
-    }
-            }
-            }
         }
     }
 
