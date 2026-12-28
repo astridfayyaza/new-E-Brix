@@ -61,7 +61,7 @@ Dokumentasi detail mengenai pengembangan aplikasi Android ini disusun secara ter
 ## 📂 Struktur Project Android
 
 ```text
-com.aryama0073.e_brix/
+com.astrid0049.e_brix/
 ├── data/              # Model data domain (ScanData, UserData)
 ├── network/           # Data Transfer Object (ScanDto) & Interface Retrofit (ApiService)
 ├── viewmodel/         # Logika bisnis & manajemen state (ScanViewModel, AuthViewModel)

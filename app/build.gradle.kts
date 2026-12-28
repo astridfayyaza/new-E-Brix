@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.aryama0073.e_brix"
+    namespace = "com.astrid0049.e_brix"
     compileSdk = 35 // atau gunakan release(36) bawaan Anda
 
     defaultConfig {
-        applicationId = "com.aryama0073.e_brix"
+        applicationId = "com.astrid0049.e_brix"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
